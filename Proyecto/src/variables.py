@@ -20,3 +20,17 @@ def primera_semana(jug: pd.DataFrame, ses: pd.DataFrame, com: pd.DataFrame) -> p
     df = df[~(df.primer_pago < 7)]
     df["paga"] = df.primer_pago.between(7, 29).astype(int)
     return df.drop(columns="primer_pago").reset_index()
+
+
+def gasto_90(jug: pd.DataFrame, ses: pd.DataFrame, com: pd.DataFrame, instala_hasta: pd.Timestamp) -> pd.DataFrame:
+    """P2: gasto neto (compras menos reembolsos) de los días 0-89 de cada pagador.
+
+    Solo entran jugadores con sus 90 días completos antes del corte.
+    """
+    c90 = com[com.dia < 90]
+    pagadores = c90[c90.item_type != "refund"].player_id.unique()
+    gasto = c90[c90.player_id.isin(pagadores)].groupby("player_id").amount_mxn.sum().rename("gasto")
+    act = ses[ses.dia < 90].groupby("player_id").agg(dias_activos=("dia", "nunique"),
+                                                      amigos=("friends_added", "sum"))
+    df = jug.set_index("player_id").join(gasto, how="inner").join(act).fillna({"dias_activos": 0, "amigos": 0})
+    return df[df.install_date <= instala_hasta].reset_index()

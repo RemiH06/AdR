@@ -11,6 +11,7 @@ import pandas as pd
 
 CORTE = pd.Timestamp("2026-09-30")
 TEMPORADA_3 = pd.Timestamp("2026-03-01")
+INSTALA_90 = pd.Timestamp("2026-07-02")  # última instalación con 90 días completos antes del corte
 
 # Duraciones que el sistema registra cuando la sesión no se cerró bien:
 # nadie juega exactamente 10, 15 o 24 horas seguidas, y solo aparecen estos tres valores.
