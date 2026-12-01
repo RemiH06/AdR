@@ -38,6 +38,26 @@ def sesiones_semanas_2a5(jug: pd.DataFrame, ses: pd.DataFrame, corte: pd.Timesta
     return df.drop(columns=["niveles", "minutos_sesion"]).reset_index()
 
 
+def supervivencia(jug: pd.DataFrame, ses: pd.DataFrame, corte: pd.Timestamp, umbral: int = 14) -> pd.DataFrame:
+    """P4: días que siguió jugando y si ya se perdió (más de `umbral` días sin jugar).
+
+    Cuenta la PRIMERA pérdida: si hay un hueco de más de `umbral` días, su tiempo termina en
+    la última sesión antes del hueco aunque después regrese (`regresa` = 1).
+    """
+    d = ses[["player_id", "dia"]].drop_duplicates().sort_values(["player_id", "dia"])
+    d["hueco"] = d.groupby("player_id").dia.shift(-1) - d.dia
+    antes_del_hueco = d[d.hueco > umbral].groupby("player_id").dia.min()
+    ultima = d.groupby("player_id").dia.max()
+
+    df = jug.set_index("player_id")
+    dias_al_corte = (corte - df.install_date).dt.days
+    df["regresa"] = df.index.isin(antes_del_hueco.index).astype(int)
+    df["perdido"] = ((df.regresa == 1) | (dias_al_corte - ultima > umbral) | ultima.reindex(df.index).isna()).astype(int)
+    df["tiempo"] = antes_del_hueco.reindex(df.index).fillna(ultima).fillna(0)
+    df.loc[df.perdido == 0, "tiempo"] = dias_al_corte
+    return df.reset_index()
+
+
 def gasto_90(jug: pd.DataFrame, ses: pd.DataFrame, com: pd.DataFrame, instala_hasta: pd.Timestamp) -> pd.DataFrame:
     """P2: gasto neto (compras menos reembolsos) de los días 0-89 de cada pagador.
 
